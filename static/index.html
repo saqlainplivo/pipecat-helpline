@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plivo AI Helpline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f0f0f;
+    color: #e8e8e8;
+    min-height: 100vh;
+    padding: 32px 16px;
+  }
+
+  .container { max-width: 760px; margin: 0 auto; }
+
+  h1 { font-size: 1.4rem; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .subtitle { font-size: 0.85rem; color: #666; margin-bottom: 32px; }
+
+  .card {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 16px;
+  }
+
+  /* Status pills */
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    display: flex; align-items: center; gap: 6px;
+    background: #222; border: 1px solid #333;
+    border-radius: 20px; padding: 5px 12px;
+    font-size: 0.8rem;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #444; }
+  .dot.green  { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+  .dot.yellow { background: #eab308; box-shadow: 0 0 6px #eab30888; }
+  .dot.red    { background: #ef4444; box-shadow: 0 0 6px #ef444488; }
+
+  /* Call form */
+  .input-row { display: flex; gap: 8px; }
+  input[type="tel"] {
+    flex: 1;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #e8e8e8;
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="tel"]:focus { border-color: #555; }
+  input[type="tel"]::placeholder { color: #444; }
+
+  button {
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  button:hover { opacity: 0.85; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.danger { background: #ef4444; color: #fff; }
+
+  .call-status {
+    margin-top: 12px;
+    font-size: 0.82rem;
+    color: #888;
+    min-height: 18px;
+  }
+  .call-status.ok  { color: #22c55e; }
+  .call-status.err { color: #ef4444; }
+
+  /* Logs table */
+  .log-empty { font-size: 0.85rem; color: #444; padding: 8px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th {
+    text-align: left; color: #444; font-weight: 500;
+    padding: 0 8px 10px 0; border-bottom: 1px solid #222;
+  }
+  td { padding: 10px 8px 10px 0; border-bottom: 1px solid #1e1e1e; color: #bbb; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 0.72rem; font-weight: 600;
+  }
+  .badge.resolved { background: #14532d; color: #86efac; }
+  .badge.fallback { background: #713f12; color: #fde68a; }
+  .badge.error    { background: #450a0a; color: #fca5a5; }
+
+  .transcript-toggle {
+    color: #555; cursor: pointer; font-size: 0.75rem;
+    text-decoration: underline; text-decoration-style: dotted;
+    background: none; border: none; color: #555; padding: 0;
+    font-weight: 400;
+  }
+  .transcript-toggle:hover { color: #888; opacity: 1; }
+  .transcript-box {
+    display: none; margin-top: 8px; background: #111;
+    border-radius: 6px; padding: 10px; max-height: 160px; overflow-y: auto;
+  }
+  .transcript-box.open { display: block; }
+  .tx-line { margin-bottom: 4px; }
+  .tx-line .who { font-weight: 600; margin-right: 6px; }
+  .tx-line .who.user { color: #60a5fa; }
+  .tx-line .who.assistant { color: #a78bfa; }
+
+  .refresh-btn {
+    background: none; border: 1px solid #333; color: #666;
+    font-size: 0.75rem; font-weight: 500; padding: 4px 10px;
+    border-radius: 6px; float: right; margin-top: -2px;
+  }
+  .refresh-btn:hover { border-color: #555; color: #aaa; opacity: 1; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Plivo AI Helpline</h1>
+  <p class="subtitle">Multilingual voice bot — Hindi · Tamil · English</p>
+
+  <!-- Status -->
+  <div class="card">
+    <div class="card-title">System Status</div>
+    <div class="pills" id="status-pills">
+      <div class="pill"><span class="dot"></span>Loading…</div>
+    </div>
+  </div>
+
+  <!-- Outbound call -->
+  <div class="card">
+    <div class="card-title">Outbound Call</div>
+    <div class="input-row">
+      <input type="tel" id="phone-input" placeholder="+919876543210" />
+      <button id="call-btn" onclick="triggerCall()">📞 Call</button>
+    </div>
+    <div class="call-status" id="call-status"></div>
+  </div>
+
+  <!-- Call logs -->
+  <div class="card">
+    <div class="card-title">
+      Recent Calls
+      <button class="refresh-btn" onclick="loadLogs()">↻ Refresh</button>
+    </div>
+    <div id="logs-container"><div class="log-empty">No calls yet.</div></div>
+  </div>
+
+</div>
+
+<script>
+const BASE = '';
+
+async function loadStatus() {
+  try {
+    const r = await fetch(`${BASE}/status`);
+    const d = await r.json();
+    const pills = document.getElementById('status-pills');
+    pills.innerHTML = [
+      ['Server',  'green',  'Online'],
+      ['LLM',     'green',  d.llm_provider   || '—'],
+      ['STT',     'green',  d.stt_provider   || '—'],
+      ['TTS',     'green',  d.tts_provider   || '—'],
+    ].map(([label, color, val]) =>
+      `<div class="pill"><span class="dot ${color}"></span><strong>${label}</strong>&nbsp;${val}</div>`
+    ).join('');
+  } catch {
+    document.getElementById('status-pills').innerHTML =
+      '<div class="pill"><span class="dot red"></span>Server unreachable</div>';
+  }
+}
+
+async function triggerCall() {
+  const phone = document.getElementById('phone-input').value.trim();
+  const status = document.getElementById('call-status');
+  const btn = document.getElementById('call-btn');
+
+  if (!phone) { status.textContent = 'Enter a phone number.'; status.className = 'call-status err'; return; }
+
+  btn.disabled = true;
+  status.textContent = 'Dialling…';
+  status.className = 'call-status';
+
+  try {
+    const r = await fetch(`${BASE}/call/outbound`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: phone }),
+    });
+    const d = await r.json();
+    if (r.ok) {
+      status.textContent = `✓ Call initiated to ${phone}`;
+      status.className = 'call-status ok';
+    } else {
+      status.textContent = `✗ ${d.detail || 'Unknown error'}`;
+      status.className = 'call-status err';
+    }
+  } catch (e) {
+    status.textContent = `✗ ${e.message}`;
+    status.className = 'call-status err';
+  } finally {
+    btn.disabled = false;
+    setTimeout(loadLogs, 3000);
+  }
+}
+
+async function loadLogs() {
+  const container = document.getElementById('logs-container');
+  try {
+    const r = await fetch(`${BASE}/logs`);
+    const logs = await r.json();
+    if (!logs.length) {
+      container.innerHTML = '<div class="log-empty">No calls yet.</div>';
+      return;
+    }
+    container.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Time</th><th>Language</th><th>Duration</th><th>Resolution</th><th>Transcript</th>
+        </tr></thead>
+        <tbody>
+        ${logs.map((l, i) => {
+          const t = new Date(l.start_time * 1000).toLocaleTimeString();
+          const badge = `<span class="badge ${l.resolution}">${l.resolution}</span>`;
+          const txLines = (l.transcript || []).map(tx =>
+            `<div class="tx-line"><span class="who ${tx.role}">${tx.role === 'user' ? 'You' : 'Bot'}:</span>${tx.text}</div>`
+          ).join('');
+          return `<tr>
+            <td>${t}</td>
+            <td>${l.detected_language?.toUpperCase() || '—'}</td>
+            <td>${l.duration_s}s</td>
+            <td>${badge}</td>
+            <td>
+              ${txLines
+                ? `<button class="transcript-toggle" onclick="toggleTx(${i})">show</button>
+                   <div class="transcript-box" id="tx-${i}">${txLines}</div>`
+                : '—'}
+            </td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>`;
+  } catch {
+    container.innerHTML = '<div class="log-empty">Could not load logs.</div>';
+  }
+}
+
+function toggleTx(i) {
+  const box = document.getElementById(`tx-${i}`);
+  box.classList.toggle('open');
+}
+
+// Allow Enter key on phone input
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('phone-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') triggerCall();
+  });
+  loadStatus();
+  loadLogs();
+  setInterval(loadStatus, 15000);
+  setInterval(loadLogs, 10000);
+});
+</script>
+</body>
+</html>

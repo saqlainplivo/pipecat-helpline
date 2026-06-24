@@ -1,0 +1,9 @@
+pipecat-ai[silero,google,sarvam,elevenlabs,cartesia,deepgram,groq,edge]>=0.0.50
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+python-dotenv>=1.0.0
+sarvamai>=0.2.0
+httpx>=0.27.0
+loguru>=0.7.0
+plivo>=4.35.0
+python-multipart>=0.0.9
