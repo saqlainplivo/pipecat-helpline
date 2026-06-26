@@ -389,3 +389,33 @@ Resolution values: `resolved` | `fallback` (escalated to human) | `error`
 | TTS | Sarvam AI (`bulbul:v3`) |
 | VAD | Silero VAD (via Pipecat) |
 | Languages | English · Hindi · Tamil |
+
+---
+
+## Provider Swappability
+
+**LLM** and **STT** are fully plug-and-play — swap via `.env` with zero functional impact:
+
+```env
+LLM_PROVIDER=gemini        # groq | gemini | nemotron | auto
+STT_PROVIDER=deepgram      # sarvam | deepgram
+```
+
+**TTS** is plug-and-play for **English-only** deployments — ElevenLabs, Cartesia, EdgeTTS, Gemini TTS, and Sarvam all work at the required 8 kHz mulaw rate.
+
+> **Caveat — Indic languages (Hindi / Tamil):** Language-adaptive voice switching is implemented only for Sarvam TTS. Swapping TTS to any other provider still works, but all languages will be served with the English voice — only Sarvam supports per-language feminine voice selection for Hindi and Tamil. All other functionality is unaffected.
+
+---
+
+## Provider Swappability
+
+**LLM** and **STT** are fully plug-and-play — swap via `.env` with zero functional impact:
+
+```env
+LLM_PROVIDER=gemini        # groq | gemini | nemotron | auto
+STT_PROVIDER=deepgram      # sarvam | deepgram
+```
+
+**TTS** is plug-and-play for **English-only** deployments — ElevenLabs, Cartesia, EdgeTTS, Gemini TTS, and Sarvam all produce valid audio at the required 8 kHz mulaw rate.
+
+> **Caveat — Indic languages (Hindi / Tamil):** Language-adaptive voice switching is implemented only for Sarvam TTS. If you swap TTS to ElevenLabs, EdgeTTS, or another provider, Hindi and Tamil callers will be served but the voice will not switch to an Indic-language-specific voice — the English voice is used for all languages. All other functionality (language detection, response generation, transcript logging) is unaffected.
